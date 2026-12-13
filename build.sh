@@ -1,12 +1,12 @@
 #!/bin/bash
-# Builds build/ScrollKT.app and build/ScrollKT.pkg without Xcode.
+# Builds build/ScrollKT.app and build/ScrollKT.pkg without Xcode (set OUT=dir to build elsewhere).
 #   ./build.sh                          ad-hoc signed
 #   SIGN_IDENTITY="Developer ID Application: ..." ./build.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 
 NAME=ScrollKT
-OUT=build
+OUT="${OUT:-build}"
 APP="$OUT/$NAME.app"
 
 rm -rf "$OUT"
@@ -30,6 +30,18 @@ fi
 codesign --force --timestamp=none --sign "${SIGN_IDENTITY:--}" "$APP"
 codesign --verify --verbose "$APP"
 
-pkgbuild --component "$APP" --install-location /Applications "$OUT/$NAME.pkg"
+# Component packages are relocatable by default: if Installer finds a copy of the app with the
+# same bundle ID anywhere on disk (e.g. this build/ folder), it overwrites that copy instead of
+# installing to /Applications. Turn that off so it always lands in /Applications.
+COMPONENT_PLIST="$OUT/component.plist"
+pkgbuild --analyze --root "$OUT" --filter '\.pkg$' --filter 'component\.plist$' "$COMPONENT_PLIST"
+plutil -replace 0.BundleIsRelocatable -bool NO "$COMPONENT_PLIST"
+pkgbuild --root "$OUT" --filter '\.pkg$' --filter 'component\.plist$' \
+    --component-plist "$COMPONENT_PLIST" \
+    --identifier io.github.shalva97.scrollkt \
+    --version "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)" \
+    --install-location /Applications \
+    "$OUT/$NAME.pkg"
+rm "$COMPONENT_PLIST"
 
 echo "Built $APP and $OUT/$NAME.pkg"
