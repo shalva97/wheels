@@ -30,8 +30,8 @@ jobs:
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
-          name: ScrollKT-pkg
-          path: build/ScrollKT.pkg
+          name: Wheels-pkg
+          path: build/Wheels.pkg
           if-no-files-found: error
 
       - name: Attach package to release
@@ -41,4 +41,4 @@ jobs:
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
             || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" build/ScrollKT.pkg --clobber
+          gh release upload "$GITHUB_REF_NAME" build/Wheels.pkg --clobber

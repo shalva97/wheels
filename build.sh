@@ -1,11 +1,11 @@
 #!/bin/bash
-# Builds build/ScrollKT.app and build/ScrollKT.pkg without Xcode (set OUT=dir to build elsewhere).
+# Builds build/Wheels.app and build/Wheels.pkg without Xcode (set OUT=dir to build elsewhere).
 #   ./build.sh                          ad-hoc signed
 #   SIGN_IDENTITY="Developer ID Application: ..." ./build.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 
-NAME=ScrollKT
+NAME=Wheels
 OUT="${OUT:-build}"
 APP="$OUT/$NAME.app"
 
@@ -27,7 +27,18 @@ else
 fi
 
 # Not sandboxed on purpose: event taps that modify events don't work in App Sandbox.
-codesign --force --timestamp=none --sign "${SIGN_IDENTITY:--}" "$APP"
+#
+# Accessibility permission (TCC) remembers an app by its code signature's "designated requirement".
+# For ad-hoc signatures that defaults to the binary's hash, so every build (local or CI) looks
+# like a different app and the old Accessibility entry stops working. Pin the requirement to the
+# bundle ID instead so all builds share one entry. A real Developer ID identity keeps its default.
+BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Info.plist)
+if [ -z "${SIGN_IDENTITY:-}" ]; then
+    codesign --force --timestamp=none --sign - \
+        --requirements "=designated => identifier \"$BUNDLE_ID\"" "$APP"
+else
+    codesign --force --timestamp=none --sign "$SIGN_IDENTITY" "$APP"
+fi
 codesign --verify --verbose "$APP"
 
 # Component packages are relocatable by default: if Installer finds a copy of the app with the
@@ -38,7 +49,7 @@ pkgbuild --analyze --root "$OUT" --filter '\.pkg$' --filter 'component\.plist$' 
 plutil -replace 0.BundleIsRelocatable -bool NO "$COMPONENT_PLIST"
 pkgbuild --root "$OUT" --filter '\.pkg$' --filter 'component\.plist$' \
     --component-plist "$COMPONENT_PLIST" \
-    --identifier io.github.shalva97.scrollkt \
+    --identifier "$BUNDLE_ID" \
     --version "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)" \
     --install-location /Applications \
     "$OUT/$NAME.pkg"

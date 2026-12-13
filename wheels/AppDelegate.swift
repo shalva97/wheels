@@ -14,7 +14,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem.button?.title = "Scroll-KT"
+        // Bold "W" as plain text, so no image asset is needed. The default menu-bar
+        // font size keeps it aligned with other items; labelColor adapts to light/dark.
+        statusItem.button?.attributedTitle = NSAttributedString(
+            string: "W",
+            attributes: [
+                .font: NSFont.systemFont(ofSize: NSFont.systemFontSize(for: .regular), weight: .heavy),
+                .foregroundColor: NSColor.labelColor,
+            ]
+        )
+        statusItem.button?.toolTip = "Wheels"
 
         isAccessibilityEnabled = setupEventTap()
         if !isAccessibilityEnabled {
@@ -131,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             alert.alertStyle = .warning
             alert.messageText = "Failed to update Login Items"
             alert.informativeText =
-                "Scroll-KT could not \(enable ? "enable" : "disable") 'Start at Login'. \(error.localizedDescription)"
+                "Wheels could not \(enable ? "enable" : "disable") 'Start at Login'. \(error.localizedDescription)"
             NSApp.activate(ignoringOtherApps: true)
             alert.runModal()
         }

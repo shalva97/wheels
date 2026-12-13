@@ -1,4 +1,4 @@
-// Draws the ScrollKT app icon and writes a 1024x1024 PNG.
+// Draws the Wheels app icon and writes a 1024x1024 PNG.
 // Usage: swift scripts/make-icon.swift <output.png>
 // Run scripts/make-icon.sh instead to produce AppIcon.icns and the asset catalog set.
 import AppKit
